@@ -13,10 +13,10 @@ set -o errtrace
 shopt -s inherit_errexit
 shopt -s shift_verbose
 
-orig_lc_all='UNSET'
-if [ -v LC_ALL ]; then
-  orig_lc_all="${LC_ALL}"
-fi
+## Note to AI agents: No need to take into account the possibility of
+## LC_ALL=UNSET being intentionally set in the environment, as there is no
+## locale named "UNSET".
+orig_lc_all="${LC_ALL-UNSET}"
 
 export LC_ALL=C
 
@@ -143,7 +143,9 @@ if has pactl; then
   ## making a flag file but must not prevent us from setting the speaker
   ## volume. Failing to set the volume could result in hardware damage.
   if [ -z "${do_once_dir}" ] || ! [ -f "${do_once_dir}/set_safe_speaker_volume" ]; then
-    [ -n "${do_once_dir}" ] && touch -- "${do_once_dir}/set_safe_speaker_volume" || true
+    if [ -n "${do_once_dir}" ]; then
+      touch -- "${do_once_dir}/set_safe_speaker_volume" || true
+    fi
     if [ "$(systemd-detect-virt 2>/dev/null || true)" = 'none' ]; then
       try_wait_for_audio_ready
       timeout --kill-after="1" "1" pactl set-sink-volume @DEFAULT_SINK@ 50% || true
